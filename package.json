@@ -1,0 +1,20 @@
+{
+  "name": "desert-night-checkout",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch --watch-path=server server/index.js",
+    "test": "node --test --test-concurrency=1 --test-reporter=spec server/*.test.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.0.2",
+    "express": "^5.1.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "vite": "^7.1.3"
+  }
+}

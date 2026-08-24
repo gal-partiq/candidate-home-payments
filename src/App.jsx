@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react';
+import { fetchEvent } from './api.js';
+import { Checkout } from './Checkout.jsx';
+import { Confirmation } from './Confirmation.jsx';
+import { formatEventWhen } from './format.js';
+
+export default function App() {
+  const [event, setEvent] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchEvent()
+      .then((nextEvent) => {
+        if (!cancelled) setEvent(nextEvent);
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error.message ?? 'Could not load this event.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="page" style={themeVars(event)}>
+      <header className="topbar">
+        <p className="wordmark">nights</p>
+        <p>Checkout</p>
+      </header>
+
+      <main>
+        {loadError ? <LoadError message={loadError} /> : null}
+        {!loadError && !event ? <p className="banner">Loading event…</p> : null}
+        {event && !hasKnownFields(event) ? (
+          <LoadError message="This event form is misconfigured." />
+        ) : null}
+        {event && hasKnownFields(event) && !result ? (
+          <>
+            <EventHero event={event} />
+            <Checkout event={event} onPaid={setResult} />
+          </>
+        ) : null}
+        {event && result ? (
+          <>
+            <EventHero event={event} compact />
+            <Confirmation
+              event={event}
+              purchase={result.purchase}
+              participant={result.participant}
+              onReset={() => setResult(null)}
+            />
+          </>
+        ) : null}
+      </main>
+    </div>
+  );
+}
+
+function hasKnownFields(event) {
+  return event.participantFields.every((field) => ['text', 'tel', 'email', 'date'].includes(field.type));
+}
+
+function themeVars(event) {
+  if (!event?.theme) {
+    return undefined;
+  }
+
+  return {
+    '--accent': event.theme.accent,
+    '--accent-soft': event.theme.accentSoft,
+    '--ink': event.theme.ink,
+  };
+}
+
+function EventHero({ event, compact = false }) {
+  return (
+    <section className={`hero${compact ? ' hero-compact' : ''}`} aria-labelledby="event-heading">
+      <img src={event.image.src} alt={event.image.alt} />
+      <div className="hero-copy">
+        <p className="eyebrow">{event.venue.city}</p>
+        <h1 id="event-heading">{event.name}</h1>
+        <p className="hero-meta">
+          <time dateTime={event.date}>{formatEventWhen(event.date)}</time>
+          <span aria-hidden="true"> · </span>
+          {event.venue.name}
+        </p>
+        {compact ? null : <p className="hero-desc">{event.description}</p>}
+      </div>
+    </section>
+  );
+}
+
+function LoadError({ message }) {
+  return (
+    <section className="panel load-error" aria-labelledby="load-error-heading">
+      <h1 id="load-error-heading">This event could not be loaded</h1>
+      <p role="alert">{message}</p>
+    </section>
+  );
+}

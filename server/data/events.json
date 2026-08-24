@@ -1,0 +1,88 @@
+[
+  {
+    "id": "evt_desert_night",
+    "slug": "desert-night",
+    "name": "Desert Night",
+    "description": "A late-night party with overnight stay at the resort.",
+    "date": "2026-09-18T21:00:00+03:00",
+    "endsAt": "2026-09-19T12:00:00+03:00",
+    "venue": {
+      "name": "Desert Resort",
+      "city": "Mitzpe Ramon"
+    },
+    "image": {
+      "src": "/event.svg",
+      "alt": "Warm lights over the desert at dusk"
+    },
+    "theme": {
+      "accent": "#7C3AED",
+      "accentSoft": "#EDE9FE",
+      "ink": "#140C24"
+    },
+    "participantFields": [
+      {
+        "key": "phone",
+        "type": "tel",
+        "label": "Phone number",
+        "required": true,
+        "autocomplete": "tel",
+        "inputMode": "tel",
+        "placeholder": "0500000001",
+        "helpText": "We use this only for this booking.",
+        "validation": {
+          "minDigits": 9,
+          "maxDigits": 15,
+          "message": "Enter a valid phone number."
+        }
+      },
+      {
+        "key": "idNumber",
+        "type": "text",
+        "label": "ID number",
+        "required": true,
+        "autocomplete": "off",
+        "inputMode": "numeric",
+        "placeholder": "000000001",
+        "helpText": "Government-issued ID or passport number.",
+        "validation": {
+          "minDigits": 5,
+          "maxDigits": 20,
+          "message": "Enter a valid ID number."
+        }
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email address",
+        "required": true,
+        "autocomplete": "email",
+        "placeholder": "guest@example.com",
+        "helpText": "Your ticket will be issued to this email.",
+        "validation": {
+          "message": "Enter a valid email address."
+        }
+      },
+      {
+        "key": "birthDate",
+        "type": "date",
+        "label": "Birth date",
+        "required": true,
+        "autocomplete": "bday",
+        "validation": {
+          "notFuture": true,
+          "message": "Birth date cannot be in the future."
+        }
+      }
+    ],
+    "packages": [
+      {
+        "id": "single-room",
+        "name": "Private room",
+        "description": "Party ticket with a one-person room for the night.",
+        "participantCount": 1,
+        "price": 1000,
+        "currency": "ILS"
+      }
+    ]
+  }
+]
