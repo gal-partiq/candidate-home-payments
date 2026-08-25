@@ -538,3 +538,103 @@ h1 {
   padding: 8px 14px;
   font-size: 0.9rem;
 }
+
+.booking {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 18px;
+}
+
+.share-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.share-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) auto auto minmax(0, 1.4fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.share-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.share-contact {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.share-amount {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 12, 36, 0.08);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.badge-paid {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-pending {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.copy-link {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.copy-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.copy-link .ghost {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.tickets {
+  display: grid;
+  gap: 14px;
+}
+
+@media (max-width: 760px) {
+  .share-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .copy-link {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchEvent } from './api.js';
+import { BookingStatus } from './BookingStatus.jsx';
 import { Checkout } from './Checkout.jsx';
 import { formatEventWhen } from './format.js';
 import { useRoute } from './router.js';
@@ -40,7 +41,7 @@ export default function App() {
           <>
             <EventHero event={event} compact={route.name !== 'checkout'} />
             {route.name === 'checkout' ? <Checkout event={event} /> : null}
-            {route.name === 'booking' ? <p className="banner">Booking page coming in Task 8.</p> : null}
+            {route.name === 'booking' ? <BookingStatus event={event} token={route.token} /> : null}
             {route.name === 'pay' ? <p className="banner">Guest page coming in Task 9.</p> : null}
             {route.name === 'not-found' ? <LoadError message="This link is no longer valid." /> : null}
           </>
