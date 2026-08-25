@@ -65,7 +65,27 @@ describe('createBooking — one-person room', () => {
 
     assert.equal(booking.id, undefined);
     assert.equal(booking.payment, undefined);
-    assert.equal(JSON.stringify(booking).includes('4242'), false);
+    assert.equal(JSON.stringify(booking).includes(validPayment.cardNumber), false);
+    assert.deepEqual(
+      Object.keys(booking.participants[0].details).sort(),
+      ['birthDate', 'email', 'idNumber', 'phone'],
+    );
+  });
+
+  it('stores only the declared participant fields', () => {
+    const booking = createBooking({
+      eventSlug: 'desert-night',
+      packageId: 'single-room',
+      participants: [{ ...guest(1), cardNumber: '4242424242424242', role: 'admin' }],
+      shares: [1000],
+      payment: validPayment,
+    });
+
+    assert.deepEqual(
+      Object.keys(booking.participants[0].details).sort(),
+      ['birthDate', 'email', 'idNumber', 'phone'],
+    );
+    assert.equal(JSON.stringify(booking).includes('4242424242424242'), false);
   });
 });
 

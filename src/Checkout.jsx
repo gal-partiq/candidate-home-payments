@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createBooking } from './api.js';
 import { emptyParticipant, emptyPayment, PaymentFields, SchemaField } from './fields.jsx';
 import { PackageChoice } from './PackageChoice.jsx';
-import { SplitEditor, splitEvenly } from './SplitEditor.jsx';
-import { formatMoney, parseAmount, participantCountLabel, participantLabel } from './format.js';
+import { SplitEditor } from './SplitEditor.jsx';
+import { formatMoney, parseAmount, participantCountLabel, participantLabel, splitEvenly } from './format.js';
 import { navigate } from './router.js';
 import { validateParticipants, validatePayment, validateShares } from '../server/validation.js';
 

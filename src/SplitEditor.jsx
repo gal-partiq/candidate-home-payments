@@ -1,12 +1,5 @@
 import { formatMoney, parseAmount, participantLabel } from './format.js';
 
-export function splitEvenly(price, participantCount) {
-  const base = Math.floor(price / participantCount);
-  const remainder = price - base * participantCount;
-  return Array.from({ length: participantCount }, (_, index) =>
-    String(index === 0 ? base + remainder : base));
-}
-
 export function SplitEditor({
   selectedPackage,
   mode,

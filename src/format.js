@@ -47,3 +47,10 @@ export function parseAmount(value) {
 export function participantLabel(index) {
   return index === 0 ? 'You (organizer)' : `Guest ${index + 1}`;
 }
+
+export function splitEvenly(price, participantCount) {
+  const base = Math.floor(price / participantCount);
+  const remainder = price - base * participantCount;
+  return Array.from({ length: participantCount }, (_, index) =>
+    String(index === 0 ? base + remainder : base));
+}
