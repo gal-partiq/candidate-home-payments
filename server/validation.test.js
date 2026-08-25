@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getEventBySlug } from './events.js';
-import { validateField, validateParticipant, validatePayment } from './validation.js';
+import { getEventBySlug, getPackage } from './events.js';
+import { validateField, validateParticipant, validatePayment, validateShares } from './validation.js';
 
 const event = getEventBySlug('desert-night');
 const fieldByKey = Object.fromEntries(event.participantFields.map((field) => [field.key, field]));
@@ -93,5 +93,52 @@ describe('validatePayment', () => {
     assert.equal(errors['payment.cardNumber'], 'Enter a 16-digit card number.');
     assert.equal(errors['payment.expiry'], 'Card expiry must be in the future.');
     assert.equal(errors['payment.cvv'], 'Enter a 3 or 4 digit CVV.');
+  });
+});
+
+describe('validateShares', () => {
+  const triple = getPackage(event, 'triple-room');
+  const single = getPackage(event, 'single-room');
+
+  it('accepts the divisions named in the assignment', () => {
+    assert.deepEqual(validateShares([900, 900, 900], triple), {});
+    assert.deepEqual(validateShares([1350, 1350, 0], triple), {});
+    assert.deepEqual(validateShares([901, 900, 899], triple), {});
+  });
+
+  it('accepts the organizer paying the whole room', () => {
+    assert.deepEqual(validateShares([2700, 0, 0], triple), {});
+  });
+
+  it('accepts a one-person room paid in full', () => {
+    assert.deepEqual(validateShares([1000], single), {});
+  });
+
+  it('rejects a guest paying more than the organizer', () => {
+    const errors = validateShares([899, 901, 900], triple);
+    assert.match(errors['shares.1'], /more than your own share/);
+    assert.match(errors['shares.2'], /more than your own share/);
+    assert.equal(errors['shares.0'], undefined);
+  });
+
+  it('rejects amounts that do not add up to the room price', () => {
+    const errors = validateShares([900, 1800, 100], triple);
+    assert.match(errors['shares.1'], /more than your own share/);
+    assert.match(errors.shares, /add up to/);
+  });
+
+  it('rejects a total below the room price', () => {
+    assert.match(validateShares([900, 900, 800], triple).shares, /add up to/);
+  });
+
+  it('rejects amounts that are not whole numbers of at least zero', () => {
+    assert.match(validateShares([900.5, 900, 899.5], triple)['shares.0'], /whole amount/);
+    assert.match(validateShares([3000, -300, 0], triple)['shares.1'], /whole amount/);
+    assert.match(validateShares([Number.NaN, 900, 900], triple)['shares.0'], /whole amount/);
+  });
+
+  it('rejects the wrong number of amounts', () => {
+    assert.match(validateShares([1350, 1350], triple).shares, /each of the 3 guests/);
+    assert.match(validateShares('900', triple).shares, /each of the 3 guests/);
   });
 });

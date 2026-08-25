@@ -1,3 +1,5 @@
+import { formatMoney } from './money.js';
+
 function isBlank(value) {
   return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 }
@@ -124,6 +126,40 @@ export function validateParticipant(fields, participant) {
       errors[`participant.${field.key}`] = error;
     }
   }
+  return errors;
+}
+
+export function validateShares(shares, selectedPackage) {
+  const { participantCount, price, currency } = selectedPackage;
+
+  if (!Array.isArray(shares) || shares.length !== participantCount) {
+    return { shares: `Enter an amount for each of the ${participantCount} guests.` };
+  }
+
+  const errors = {};
+  shares.forEach((share, index) => {
+    if (!Number.isInteger(share) || share < 0) {
+      errors[`shares.${index}`] = 'Enter a whole amount of 0 or more.';
+    }
+  });
+
+  if (Object.keys(errors).length > 0) {
+    return errors;
+  }
+
+  const total = shares.reduce((sum, share) => sum + share, 0);
+  if (total !== price) {
+    errors.shares = `The amounts must add up to ${formatMoney(price, currency)}. They currently add up to ${formatMoney(total, currency)}.`;
+  }
+
+  const organizerShare = shares[0];
+  shares.forEach((share, index) => {
+    if (index > 0 && share > organizerShare) {
+      errors[`shares.${index}`] =
+        `This is more than your own share of ${formatMoney(organizerShare, currency)}. You must pay at least as much as every guest.`;
+    }
+  });
+
   return errors;
 }
 

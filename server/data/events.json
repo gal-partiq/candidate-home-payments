@@ -82,6 +82,14 @@
         "participantCount": 1,
         "price": 1000,
         "currency": "ILS"
+      },
+      {
+        "id": "triple-room",
+        "name": "Three-person room",
+        "description": "Party ticket with a three-person room for the night.",
+        "participantCount": 3,
+        "price": 2700,
+        "currency": "ILS"
       }
     ]
   }

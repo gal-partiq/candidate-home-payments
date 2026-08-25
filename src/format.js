@@ -1,10 +1,4 @@
-export function formatMoney(amount, currency) {
-  return new Intl.NumberFormat('en-IL', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+export { formatMoney } from '../server/money.js';
 
 export function formatEventWhen(iso) {
   return new Intl.DateTimeFormat('en-GB', {

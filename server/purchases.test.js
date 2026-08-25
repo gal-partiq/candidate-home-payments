@@ -70,7 +70,7 @@ describe('createPurchase', () => {
       () =>
         createPurchase({
           eventSlug: 'desert-night',
-          packageId: 'triple-room',
+          packageId: 'unknown-package',
           participant: validParticipant,
           payment: validPayment,
         }),
