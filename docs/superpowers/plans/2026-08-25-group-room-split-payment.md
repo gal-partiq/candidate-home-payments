@@ -1304,7 +1304,7 @@ Gives the app three addressable pages and the fetch helpers behind them. Nothing
 - Create: `src/router.js`
 - Create: `src/router.test.js`
 - Modify: `src/api.js`
-- Modify: `src/format.js` (add `parseAmount`)
+- Modify: `src/format.js` (add `parseAmount` and `participantLabel`)
 - Modify: `package.json` (test glob picks up `src/*.test.js`)
 
 **Interfaces:**
@@ -1319,6 +1319,7 @@ Gives the app three addressable pages and the fetch helpers behind them. Nothing
   - `payShare(payToken, payment) -> Promise<PublicShare>`
 - Produces, from `src/format.js`:
   - `parseAmount(value: string) -> number` — returns `NaN` for anything that is not a run of digits, so `validateShares` reports it as a bad amount.
+  - `participantLabel(index: number) -> string` — `'You (organizer)'` for index 0, `'Guest N'` otherwise. Tasks 6, 7, and 8 all import it from here; it is defined once.
 
 - [ ] **Step 1: Let the test runner see `src`**
 
@@ -1448,14 +1449,18 @@ export function payShare(payToken, payment) {
 }
 ```
 
-- [ ] **Step 7: Add the amount parser**
+- [ ] **Step 7: Add the amount parser and the participant label**
 
-Append to `src/format.js`:
+Append to `src/format.js`. `participantLabel` lives here — beside the existing `participantCountLabel` — because Tasks 6, 7, and 8 all need it; defining it once keeps the wording of "You (organizer)" in a single place.
 
 ```js
 export function parseAmount(value) {
   const trimmed = String(value).trim();
   return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+export function participantLabel(index) {
+  return index === 0 ? 'You (organizer)' : `Guest ${index + 1}`;
 }
 ```
 
@@ -1553,13 +1558,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createBooking } from './api.js';
 import { emptyParticipant, emptyPayment, PaymentFields, SchemaField } from './fields.jsx';
 import { PackageChoice } from './PackageChoice.jsx';
-import { formatMoney, participantCountLabel } from './format.js';
+import { formatMoney, participantCountLabel, participantLabel } from './format.js';
 import { navigate } from './router.js';
 import { validateParticipants, validatePayment } from '../server/validation.js';
-
-function participantLabel(index) {
-  return index === 0 ? 'You (organizer)' : `Guest ${index + 1}`;
-}
 
 function resize(list, size, makeEmpty) {
   return Array.from({ length: size }, (_, index) => list[index] ?? makeEmpty());
@@ -1871,11 +1872,7 @@ Lets the organizer divide the price, with live feedback and the assignment's rul
 Create `src/SplitEditor.jsx`:
 
 ```jsx
-import { formatMoney, parseAmount } from './format.js';
-
-function participantLabel(index) {
-  return index === 0 ? 'You (organizer)' : `Guest ${index + 1}`;
-}
+import { formatMoney, parseAmount, participantLabel } from './format.js';
 
 export function splitEvenly(price, participantCount) {
   const base = Math.floor(price / participantCount);
@@ -2179,7 +2176,7 @@ The page the organizer returns to: who has paid, what is outstanding, the links 
 **Interfaces:**
 - Consumes: `fetchBooking` from `src/api.js`; the `PublicBooking` shape from Task 2.
 - Produces:
-  - `<Ticket event ticket eventPackage participantLabel />` from `src/Ticket.jsx`
+  - `<Ticket event ticket eventPackage holderLabel />` from `src/Ticket.jsx` — the prop is named `holderLabel`, not `participantLabel`, so it does not shadow the helper of that name that `BookingStatus` imports from `format.js`
   - `<BookingStatus event token />` from `src/BookingStatus.jsx`
 
 - [ ] **Step 1: Extract the ticket card**
@@ -2189,11 +2186,11 @@ Create `src/Ticket.jsx`, carrying over the markup from the deleted `Confirmation
 ```jsx
 import { formatEventWhen } from './format.js';
 
-export function Ticket({ event, eventPackage, ticket, participantLabel }) {
+export function Ticket({ event, eventPackage, ticket, holderLabel }) {
   return (
-    <article className="ticket" aria-label={`Ticket for ${participantLabel}`}>
+    <article className="ticket" aria-label={`Ticket for ${holderLabel}`}>
       <div className="ticket-main">
-        <p className="ticket-kicker">{participantLabel}</p>
+        <p className="ticket-kicker">{holderLabel}</p>
         <h3>{event.name}</h3>
         <p>{formatEventWhen(event.date)}</p>
         <p>{event.venue.name}, {event.venue.city}</p>
@@ -2216,14 +2213,10 @@ Create `src/BookingStatus.jsx`. It polls every five seconds while the booking is
 ```jsx
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchBooking } from './api.js';
-import { formatMoney } from './format.js';
+import { formatMoney, participantLabel } from './format.js';
 import { Ticket } from './Ticket.jsx';
 
 const POLL_INTERVAL_MS = 5000;
-
-function participantLabel(index) {
-  return index === 0 ? 'You (organizer)' : `Guest ${index + 1}`;
-}
 
 function shareBadge(participant) {
   if (participant.shareStatus === 'paid') {
@@ -2334,7 +2327,7 @@ export function BookingStatus({ event, token }) {
               event={event}
               eventPackage={eventPackage}
               ticket={participant.ticket}
-              participantLabel={participantLabel(participant.index)}
+              holderLabel={participantLabel(participant.index)}
             />
           ))}
         </div>
@@ -2645,7 +2638,7 @@ export function GuestPayment({ event, token }) {
             event={event}
             eventPackage={eventPackage}
             ticket={share.ticket}
-            participantLabel="Your ticket"
+            holderLabel="Your ticket"
           />
         ) : null}
       </section>
