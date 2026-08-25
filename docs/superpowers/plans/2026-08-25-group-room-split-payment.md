@@ -2756,18 +2756,61 @@ git commit -m "Add the guest share payment page"
 Walks every scenario the assignment lists, then writes the run instructions and the decision note it asks for as deliverables.
 
 **Files:**
+- Modify: `server/bookings.test.js` (replace the flaky card-leak assertion, add a whitelist test)
 - Modify: `README.md`
 - Create: `NOTES.md`
 
-- [ ] **Step 1: Run the full suite**
+- [ ] **Step 1: Fix the flaky card-leak assertion**
+
+`server/bookings.test.js`'s "never exposes the internal id or the card details" test asserts:
+
+```js
+assert.equal(JSON.stringify(booking).includes('4242'), false);
+```
+
+A serialized booking carries `randomUUID()` values — hex strings in which `4` and `2` are ordinary digits — so `4242` appears there by coincidence in roughly 1 run in 1130. The assertion is both flaky and weak: it would also pass if the code leaked a *differently formatted* card number.
+
+Replace that one line with two that are neither:
+
+```js
+    assert.equal(JSON.stringify(booking).includes(validPayment.cardNumber), false);
+    assert.deepEqual(
+      Object.keys(booking.participants[0].details).sort(),
+      ['birthDate', 'email', 'idNumber', 'phone'],
+    );
+```
+
+The first searches for the whole card number, which cannot collide with hex. The second pins the `participantFields` whitelist in `server/bookings.js` — the mechanism that stops an arbitrary client-supplied key from being stored and echoed back — which until now had no test at all.
+
+Then prove the whitelist assertion is load-bearing by adding a test beside it:
+
+```js
+  it('stores only the declared participant fields', () => {
+    const booking = createBooking({
+      eventSlug: 'desert-night',
+      packageId: 'single-room',
+      participants: [{ ...guest(1), cardNumber: '4242424242424242', role: 'admin' }],
+      shares: [1000],
+      payment: validPayment,
+    });
+
+    assert.deepEqual(
+      Object.keys(booking.participants[0].details).sort(),
+      ['birthDate', 'email', 'idNumber', 'phone'],
+    );
+    assert.equal(JSON.stringify(booking).includes('4242424242424242'), false);
+  });
+```
+
+- [ ] **Step 2: Run the full suite**
 
 ```bash
 npm test
 ```
 
-Expected: every suite passes. Record the actual counts; do not claim a pass without seeing it.
+Expected: every suite passes. Record the actual counts; do not claim a pass without seeing it. Run it several times — the assertion you just replaced was the suite's only known source of nondeterminism, so repeated green runs are the evidence that it is gone.
 
-- [ ] **Step 2: Walk the seven assignment scenarios in the browser**
+- [ ] **Step 3: Walk the seven assignment scenarios in the browser**
 
 ```bash
 npm run dev
@@ -2783,7 +2826,7 @@ Confirm each one, and check the server log prints a state line for each booking 
 6. 899/901/900 and 900/900/800 cannot be submitted, and the messages say what to fix.
 7. When the room is fully paid, all three participants have tickets.
 
-- [ ] **Step 3: Rewrite the README's usage section**
+- [ ] **Step 4: Rewrite the README's usage section**
 
 Replace the "Try a purchase" section of `README.md` with:
 
@@ -2835,7 +2878,7 @@ page updates on its own. Once every share is paid, all three tickets appear.
 Bookings live in memory: restarting the server clears them and invalidates the links.
 ````
 
-- [ ] **Step 4: Write the decision note**
+- [ ] **Step 5: Write the decision note**
 
 Create `NOTES.md`:
 
@@ -2895,7 +2938,7 @@ future hold-and-capture flow or a per-share refund would extend the participant
 record rather than restructure the booking.
 ```
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add README.md NOTES.md
