@@ -30,7 +30,7 @@ Design spec: [2026-08-25-group-room-split-payment-design.md](../specs/2026-08-25
 | File | Responsibility |
 |---|---|
 | `server/money.js` | NEW. `formatMoney(amount, currency)` — single home for currency formatting, used by validation messages and by the client through `src/format.js`. |
-| `server/validation.js` | MODIFY. Add `validateShares`, `validateParticipants`, `collectBookingErrors`. Remove `collectValidationErrors`. Existing field/participant/payment validators unchanged. |
+| `server/validation.js` | MODIFY. Add `validateShares`, `validateParticipants`, `collectBookingErrors`. `collectValidationErrors` stays until Task 4 deletes its only caller. Existing field/participant/payment validators unchanged. |
 | `server/bookings.js` | NEW. The booking store and its operations. Replaces `server/purchases.js`. |
 | `server/index.js` | MODIFY. Replace `POST /api/purchases` with the four booking routes. |
 | `server/purchases.js` | DELETE. |
@@ -269,7 +269,7 @@ Creates the booking store and the operation that turns a form submission into a 
 
 **Files:**
 - Create: `server/bookings.js`
-- Modify: `server/validation.js` (add `validateParticipants` and `collectBookingErrors`, remove `collectValidationErrors`)
+- Modify: `server/validation.js` (add `validateParticipants` and `collectBookingErrors`; leave `collectValidationErrors` in place)
 - Test: `server/bookings.test.js`
 
 **Interfaces:**
@@ -536,7 +536,7 @@ export function validateParticipants(fields, participants, participantCount) {
 }
 ```
 
-Then replace the whole `collectValidationErrors` function at the bottom of the file with:
+Then add `collectBookingErrors` at the bottom of the file, **alongside** the existing `collectValidationErrors` — do not remove or modify that one. Its only caller is `server/purchases.js`, which Task 4 deletes; removing it here would either break that file or force its validation logic to be copied into a file that is about to disappear. Both functions coexist for two tasks, and Task 4 retires the old path whole:
 
 ```js
 export function collectBookingErrors({ event, packageId, participants, shares, payment, getPackage }) {
@@ -1029,6 +1029,7 @@ Exposes the booking operations over HTTP and retires `purchases.js` along with i
 
 **Files:**
 - Modify: `server/index.js`
+- Modify: `server/validation.js` (delete `collectValidationErrors`, now caller-less)
 - Delete: `server/purchases.js`, `server/purchases.test.js`
 - Test: `server/index.test.js` (replace the `POST /api/purchases` describe block)
 
@@ -1280,6 +1281,14 @@ and replace the whole `app.post('/api/purchases', ...)` handler with:
 ```bash
 git rm server/purchases.js server/purchases.test.js
 ```
+
+Then delete `collectValidationErrors` from `server/validation.js` — the whole function at the bottom of the file. Task 2 deliberately left it in place because `server/purchases.js` still imported it; that caller is now gone, so the old path retires whole. `collectBookingErrors` stays. Confirm nothing else referenced it:
+
+```bash
+grep -rn "collectValidationErrors" server src
+```
+
+Expected: no matches.
 
 - [ ] **Step 5: Run the tests to verify they pass**
 
