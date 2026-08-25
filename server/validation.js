@@ -129,6 +129,20 @@ export function validateParticipant(fields, participant) {
   return errors;
 }
 
+export function validateParticipants(fields, participants, participantCount) {
+  if (!Array.isArray(participants) || participants.length !== participantCount) {
+    return { participants: `Enter details for each of the ${participantCount} guests.` };
+  }
+
+  const errors = {};
+  participants.forEach((participant, index) => {
+    for (const [key, message] of Object.entries(validateParticipant(fields, participant))) {
+      errors[key.replace(/^participant/, `participants.${index}`)] = message;
+    }
+  });
+  return errors;
+}
+
 export function validateShares(shares, selectedPackage) {
   const { participantCount, price, currency } = selectedPackage;
 
@@ -212,7 +226,7 @@ export function validatePayment(payment) {
   return errors;
 }
 
-export function collectValidationErrors({ event, packageId, participant, payment, getPackage }) {
+export function collectBookingErrors({ event, packageId, participants, shares, payment, getPackage }) {
   const fields = {};
   if (!event) {
     fields.eventSlug = 'Select a valid event.';
@@ -223,9 +237,15 @@ export function collectValidationErrors({ event, packageId, participant, payment
     fields.packageId = 'Select a valid room package.';
   }
 
-  if (event) {
-    Object.assign(fields, validateParticipant(event.participantFields, participant));
+  if (selectedPackage) {
+    Object.assign(fields, validateParticipants(
+      event.participantFields,
+      participants,
+      selectedPackage.participantCount,
+    ));
+    Object.assign(fields, validateShares(shares, selectedPackage));
   }
+
   Object.assign(fields, validatePayment(payment));
   return { selectedPackage, fields };
 }

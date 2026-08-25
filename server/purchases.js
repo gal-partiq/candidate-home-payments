@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { findEventBySlug, getPackage } from './events.js';
-import { collectValidationErrors } from './validation.js';
+import { validateParticipant, validatePayment } from './validation.js';
 
 const purchases = new Map();
 
@@ -49,13 +49,20 @@ function logState(label, purchase) {
 
 export function createPurchase({ eventSlug, packageId, participant, payment }) {
   const event = findEventBySlug(eventSlug);
-  const { selectedPackage, fields } = collectValidationErrors({
-    event,
-    packageId,
-    participant,
-    payment,
-    getPackage,
-  });
+  const fields = {};
+  if (!event) {
+    fields.eventSlug = 'Select a valid event.';
+  }
+
+  const selectedPackage = event ? getPackage(event, packageId) : null;
+  if (event && !selectedPackage) {
+    fields.packageId = 'Select a valid room package.';
+  }
+
+  if (event) {
+    Object.assign(fields, validateParticipant(event.participantFields, participant));
+  }
+  Object.assign(fields, validatePayment(payment));
 
   if (Object.keys(fields).length > 0) {
     throw validationError(fields);
