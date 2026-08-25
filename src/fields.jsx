@@ -15,12 +15,12 @@ export function emptyPayment() {
   };
 }
 
-export function SchemaField({ field, value, error, disabled, onChange }) {
+export function SchemaField({ field, value, error, disabled, onChange, idPrefix = 'participant' }) {
   if (!FIELD_TYPES.has(field.type)) {
     throw new Error(`Unknown participant field type: ${field.type}`);
   }
 
-  const fieldId = `participant-${field.key}`;
+  const fieldId = `${idPrefix}-${field.key}`;
   const helpId = `${fieldId}-help`;
   const errorId = `${fieldId}-error`;
   const describedBy = [field.helpText ? helpId : null, error ? errorId : null]

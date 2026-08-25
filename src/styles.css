@@ -450,3 +450,41 @@ h1 {
     padding: 18px;
   }
 }
+
+.package-choices {
+  display: grid;
+  gap: 12px;
+}
+
+.package-choice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.package-choice-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.package-choice input {
+  margin-top: 4px;
+}
+
+.package-choice-body {
+  display: grid;
+  gap: 4px;
+}
+
+.package-choice-name {
+  font-weight: 700;
+}
+
+.package-choice-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
