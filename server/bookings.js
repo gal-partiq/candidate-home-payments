@@ -146,6 +146,10 @@ function findByOrganizerToken(organizerToken) {
 }
 
 function findByPayToken(payToken) {
+  if (typeof payToken !== 'string' || payToken === '') {
+    return null;
+  }
+
   for (const booking of bookings.values()) {
     const participant = booking.participants.find((item) => item.payToken === payToken);
     if (participant) {

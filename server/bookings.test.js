@@ -266,6 +266,17 @@ describe('getShareByPayToken', () => {
       (error) => error.statusCode === 404 && error.code === 'NOT_FOUND',
     );
   });
+
+  it('rejects a missing or empty token instead of matching a participant with no token', () => {
+    splitBooking();
+
+    for (const badToken of [null, undefined, '']) {
+      assert.throws(
+        () => getShareByPayToken(badToken),
+        (error) => error.statusCode === 404 && error.code === 'NOT_FOUND',
+      );
+    }
+  });
 });
 
 describe('payShare', () => {
@@ -350,5 +361,16 @@ describe('payShare', () => {
       () => payShare({ payToken: 'not-a-token', payment: validPayment }),
       (error) => error.statusCode === 404,
     );
+  });
+
+  it('rejects a missing or empty token instead of matching a participant with no token', () => {
+    splitBooking();
+
+    for (const badToken of [null, undefined, '']) {
+      assert.throws(
+        () => payShare({ payToken: badToken, payment: validPayment }),
+        (error) => error.statusCode === 404,
+      );
+    }
   });
 });
