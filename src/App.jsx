@@ -43,7 +43,7 @@ export default function App() {
             <EventHero event={event} compact={route.name !== 'checkout'} />
             {route.name === 'checkout' ? <Checkout event={event} /> : null}
             {route.name === 'booking' ? <BookingStatus event={event} token={route.token} /> : null}
-            {route.name === 'pay' ? <GuestPayment event={event} token={route.token} /> : null}
+            {route.name === 'pay' ? <GuestPayment key={route.token} event={event} token={route.token} /> : null}
             {route.name === 'not-found' ? <LoadError message="This link is no longer valid." /> : null}
           </>
         ) : null}

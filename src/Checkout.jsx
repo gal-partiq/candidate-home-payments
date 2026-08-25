@@ -214,7 +214,7 @@ export function Checkout({ event }) {
             </p>
           ) : null}
           <button className="pay" type="submit" disabled={submitting}>
-            {submitting ? 'Paying…' : `Pay ${dueNow}`}
+            {submitting ? 'Paying…' : Number.isInteger(shares[0]) ? `Pay ${dueNow}` : 'Enter the amounts'}
           </button>
           <p className="summary-note">Payment is simulated. Use fictional card details.</p>
         </div>

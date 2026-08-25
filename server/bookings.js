@@ -198,7 +198,7 @@ export function payShare({ payToken, payment }) {
   }
 
   const { booking, participant } = found;
-  if (participant.shareStatus === 'paid') {
+  if (participant.shareStatus !== 'pending') {
     throw {
       statusCode: 409,
       code: 'SHARE_ALREADY_PAID',

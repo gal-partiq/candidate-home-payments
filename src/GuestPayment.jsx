@@ -14,14 +14,6 @@ export function GuestPayment({ event, token }) {
   const [submitting, setSubmitting] = useState(false);
   const headingRef = useRef(null);
   const errorRef = useRef(null);
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,20 +65,19 @@ export function GuestPayment({ event, token }) {
     setSubmitting(true);
     try {
       const nextShare = await payShare(token, payment);
-      if (mountedRef.current) setShare(nextShare);
+      setShare(nextShare);
     } catch (error) {
-      if (!mountedRef.current) return;
       setErrors(error.fields ?? {});
       setFormError(error.message ?? 'Payment could not be completed.');
       if (error.code === 'SHARE_ALREADY_PAID') {
         fetchShare(token)
           .then((next) => {
-            if (mountedRef.current) setShare(next);
+            setShare(next);
           })
           .catch(() => {});
       }
     } finally {
-      if (mountedRef.current) setSubmitting(false);
+      setSubmitting(false);
     }
   }
 

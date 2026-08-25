@@ -214,8 +214,9 @@ non-integer amounts.
 - Invalid divisions return 400 with field errors; repeat payment returns 409;
   unknown tokens return 404.
 
-The frontend has no automated tests, matching the starter, and is verified by
-walking the scenarios in a browser.
+Pure client logic — route parsing, and `splitEvenly`'s division invariants — is
+unit-tested under `node --test`, while the React components themselves have no
+automated tests and are verified by walking the scenarios in a browser.
 
 ## Assumptions
 

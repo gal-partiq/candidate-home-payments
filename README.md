@@ -1,6 +1,6 @@
 # Desert Night checkout
 
-Starter app for buying a party ticket with overnight stay. Payment and storage are simulated: nothing is charged, and purchases live in memory until the server restarts.
+Checkout for a party ticket with an overnight room. A group can book the three-person room and divide the price between them, or one person can pay for the whole room. Payment and storage are simulated: nothing is charged, and bookings live in memory until the server restarts.
 
 ## Run
 

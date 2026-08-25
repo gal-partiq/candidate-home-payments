@@ -27,9 +27,10 @@ itself every few seconds so a share landing shows up without a manual reload.
 The organizer types each share, or presses "Split evenly", which divides the
 price and gives any remainder to the organizer — which satisfies the rule that
 the organizer pays at least as much as every guest. While typing, the form shows
-how much of the room is assigned and how much is left. The same validation module
-runs in the browser and on the server, so the rules cannot be bypassed by calling
-the API directly.
+how much of the room is assigned and how much is left. The rules cannot be bypassed
+by calling the API directly because the server enforces them; the same validation
+module also running in the browser just keeps its messages identical to the
+server's.
 
 A guest assigned ₪0 gets no payment link and is shown as having nothing to pay,
 rather than as already paid — a distinction the organizer needs when chasing money.
