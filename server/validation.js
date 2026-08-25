@@ -12,6 +12,12 @@ function fieldMessage(field, fallback) {
   return field.validation?.message ?? fallback;
 }
 
+/* A label mid-sentence reads as prose, except where it starts with an acronym
+   that has to keep its capitals: "phone number", but "ID number". */
+function labelInSentence(label) {
+  return /^\p{Lu}\p{Lu}/u.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
+}
+
 function validatePattern(value, field) {
   const pattern = field.validation?.pattern;
   if (!pattern) {
@@ -19,7 +25,7 @@ function validatePattern(value, field) {
   }
 
   if (!new RegExp(pattern).test(value)) {
-    return fieldMessage(field, `Enter a valid ${field.label.toLowerCase()}.`);
+    return fieldMessage(field, `Enter a valid ${labelInSentence(field.label)}.`);
   }
 
   return null;
@@ -30,10 +36,10 @@ function validateDigitCount(value, field) {
   const minDigits = field.validation?.minDigits;
   const maxDigits = field.validation?.maxDigits;
   if (minDigits !== undefined && digits.length < minDigits) {
-    return fieldMessage(field, `Enter a valid ${field.label.toLowerCase()}.`);
+    return fieldMessage(field, `Enter a valid ${labelInSentence(field.label)}.`);
   }
   if (maxDigits !== undefined && digits.length > maxDigits) {
-    return fieldMessage(field, `Enter a valid ${field.label.toLowerCase()}.`);
+    return fieldMessage(field, `Enter a valid ${labelInSentence(field.label)}.`);
   }
   return null;
 }
@@ -70,18 +76,54 @@ function parseIsoDate(value) {
   return date;
 }
 
+function startOfToday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+}
+
+function isoDate(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function ageOn(birthDate, day) {
+  const years = day.getFullYear() - birthDate.getFullYear();
+  const beforeBirthday = day.getMonth() < birthDate.getMonth()
+    || (day.getMonth() === birthDate.getMonth() && day.getDate() < birthDate.getDate());
+  return beforeBirthday ? years - 1 : years;
+}
+
+/* The date input's own `max`, so the picker cannot offer a date the server will
+   reject. A minimum age implies the date is in the past, so it wins over
+   notFuture. */
+export function latestAllowedDate(field) {
+  const { notFuture, minAge } = field.validation ?? {};
+  if (minAge !== undefined) {
+    const today = startOfToday();
+    return isoDate(new Date(today.getFullYear() - minAge, today.getMonth(), today.getDate()));
+  }
+  if (notFuture) {
+    return isoDate(startOfToday());
+  }
+  return undefined;
+}
+
 function validateDate(value, field) {
   const date = parseIsoDate(value);
   if (!date) {
-    return `Enter a valid ${field.label.toLowerCase()}.`;
+    return `Enter a valid ${labelInSentence(field.label)}.`;
   }
 
-  if (field.validation?.notFuture) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (date > today) {
-      return fieldMessage(field, 'Date cannot be in the future.');
-    }
+  const today = startOfToday();
+  if (field.validation?.notFuture && date > today) {
+    return fieldMessage(field, 'Date cannot be in the future.');
+  }
+
+  const minAge = field.validation?.minAge;
+  if (minAge !== undefined && ageOn(date, today) < minAge) {
+    return `Every guest must be at least ${minAge} years old.`;
   }
 
   return null;
@@ -99,7 +141,7 @@ export function validateField(field, rawValue) {
     return field.required ? `${field.label} is required.` : null;
   }
   if (typeof rawValue !== 'string') {
-    return `Enter a valid ${field.label.toLowerCase()}.`;
+    return `Enter a valid ${labelInSentence(field.label)}.`;
   }
 
   const validator = fieldValidators[field.type];
@@ -129,6 +171,39 @@ export function validateParticipant(fields, participant) {
   return errors;
 }
 
+/* Two people cannot share a phone number, an ID number or an email address, so
+   comparing them has to see past how they were typed. */
+function comparableValue(value, field) {
+  const trimmed = value.trim();
+  return field.validation?.minDigits !== undefined || field.validation?.maxDigits !== undefined
+    ? digitsOnly(trimmed)
+    : trimmed.toLowerCase();
+}
+
+function findDuplicates(fields, participants, errors) {
+  const duplicates = {};
+
+  for (const field of fields.filter((item) => item.validation?.unique)) {
+    const seen = new Set();
+    participants.forEach((participant, index) => {
+      const value = participant?.[field.key];
+      // A value the field's own rules already rejected is not worth comparing.
+      if (typeof value !== 'string' || errors[`participants.${index}.${field.key}`]) {
+        return;
+      }
+
+      const comparable = comparableValue(value, field);
+      if (seen.has(comparable)) {
+        duplicates[`participants.${index}.${field.key}`] =
+          `Each guest needs their own ${labelInSentence(field.label)}.`;
+      }
+      seen.add(comparable);
+    });
+  }
+
+  return duplicates;
+}
+
 export function validateParticipants(fields, participants, participantCount) {
   if (!Array.isArray(participants) || participants.length !== participantCount) {
     return { participants: `Enter details for each of the ${participantCount} guests.` };
@@ -140,7 +215,8 @@ export function validateParticipants(fields, participants, participantCount) {
       errors[key.replace(/^participant/, `participants.${index}`)] = message;
     }
   });
-  return errors;
+
+  return { ...errors, ...findDuplicates(fields, participants, errors) };
 }
 
 export function validateShares(shares, selectedPackage) {

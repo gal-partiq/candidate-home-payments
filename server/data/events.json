@@ -25,6 +25,7 @@
         "type": "tel",
         "label": "Phone number",
         "required": true,
+        "fullWidth": true,
         "autocomplete": "tel",
         "inputMode": "tel",
         "placeholder": "0500000001",
@@ -32,6 +33,7 @@
         "validation": {
           "minDigits": 9,
           "maxDigits": 15,
+          "unique": true,
           "message": "Enter a valid phone number."
         }
       },
@@ -40,6 +42,7 @@
         "type": "text",
         "label": "ID number",
         "required": true,
+        "fullWidth": true,
         "autocomplete": "off",
         "inputMode": "numeric",
         "placeholder": "000000001",
@@ -47,6 +50,7 @@
         "validation": {
           "minDigits": 5,
           "maxDigits": 20,
+          "unique": true,
           "message": "Enter a valid ID number."
         }
       },
@@ -59,6 +63,7 @@
         "placeholder": "guest@example.com",
         "helpText": "Your ticket will be issued to this email.",
         "validation": {
+          "unique": true,
           "message": "Enter a valid email address."
         }
       },
@@ -68,8 +73,10 @@
         "label": "Birth date",
         "required": true,
         "autocomplete": "bday",
+        "helpText": "Everyone in the room must be 18 or older.",
         "validation": {
           "notFuture": true,
+          "minAge": 18,
           "message": "Birth date cannot be in the future."
         }
       }

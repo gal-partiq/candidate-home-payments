@@ -12,13 +12,6 @@ export function formatEventWhen(iso) {
   }).format(new Date(iso));
 }
 
-export function todayIsoDate() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
 export function digitsOnly(value) {
   return value.replace(/\D/g, '');
 }
@@ -53,4 +46,22 @@ export function splitEvenly(price, participantCount) {
   const remainder = price - base * participantCount;
   return Array.from({ length: participantCount }, (_, index) =>
     String(index === 0 ? base + remainder : base));
+}
+
+/* Which guests are assigned more than the organizer, so the form can say so
+   while the amounts are still being typed rather than only on submit. An
+   amount nobody has entered yet is not a problem worth reporting. */
+export function guestsOverOrganizer(amounts) {
+  const organizerShare = parseAmount(amounts[0]);
+  if (!Number.isInteger(organizerShare)) {
+    return [];
+  }
+
+  return amounts.reduce((over, amount, index) => {
+    const share = parseAmount(amount);
+    if (index > 0 && Number.isInteger(share) && share > organizerShare) {
+      over.push(index);
+    }
+    return over;
+  }, []);
 }

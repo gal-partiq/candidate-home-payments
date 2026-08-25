@@ -1,4 +1,6 @@
-import { formatMoney, parseAmount, participantLabel } from './format.js';
+import { formatMoney, guestsOverOrganizer, parseAmount, participantLabel } from './format.js';
+
+const listGuests = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' });
 
 export function SplitEditor({
   selectedPackage,
@@ -18,6 +20,11 @@ export function SplitEditor({
   const remaining = price - assigned;
   const everyAmountEntered = amounts.every((amount) => Number.isInteger(parseAmount(amount)));
   const covered = everyAmountEntered && remaining === 0;
+  /* Say it while the amounts are being typed. The submitted form reports the
+     same rule against each guest's own field, so only one of the two shows. */
+  const guestsOverYou = guestsOverOrganizer(amounts);
+  const outpayingGuestsFlagged = guestsOverYou.some((index) => errors[`shares.${index}`]);
+  const showOrganizerWarning = guestsOverYou.length > 0 && !outpayingGuestsFlagged;
 
   return (
     <fieldset className="panel">
@@ -63,7 +70,7 @@ export function SplitEditor({
             </button>
           </div>
 
-          <div className="field-grid">
+          <div className="field-grid split-amounts">
             {amounts.map((amount, index) => {
               const fieldId = `share-${index}`;
               const error = errors[`shares.${index}`];
@@ -87,9 +94,20 @@ export function SplitEditor({
             })}
           </div>
 
+          {showOrganizerWarning ? (
+            <p className="field-error" role="status">
+              {listGuests.format(guestsOverYou.map(participantLabel))}
+              {guestsOverYou.length === 1 ? ' is' : ' are'} assigned more than you. You cannot pay less
+              than a guest — raise your own amount or lower theirs.
+            </p>
+          ) : null}
           {errors.shares ? <p className="field-error" role="alert">{errors.shares}</p> : null}
           <p className="field-help">
             You must pay at least as much as every guest. A guest can be assigned 0 and will not get a payment link.
+          </p>
+          <p className="field-help">
+            When you pay your own share, your booking page shows a payment link for each guest who still
+            owes money, ready to copy and send. Their tickets are issued once the room is fully paid.
           </p>
         </div>
       ) : null}

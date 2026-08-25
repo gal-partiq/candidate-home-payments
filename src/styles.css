@@ -211,6 +211,13 @@ h1 {
   margin-top: 18px;
 }
 
+/* One column per share, so every amount gets the same box whatever the room
+   size, rather than the two-column layout the longer detail fields need. The
+   narrow-screen rule below still collapses it to a single column. */
+.split-amounts {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
 /* Rows must not stretch: a field is sized by the tallest one in its grid row,
    and stretching would grow the label and input of a field that has no help
    text or error out of line with its neighbour. */
@@ -220,10 +227,9 @@ h1 {
   gap: 6px;
 }
 
-.field:nth-child(1),
-.field:nth-child(2),
-.field:has(#cardholderName),
-.field:has(#cardNumber) {
+/* Which fields span the row is a property of the field — see `fullWidth` in
+   the event schema — not of where it happens to sit in the grid. */
+.field-wide {
   grid-column: 1 / -1;
 }
 
@@ -445,10 +451,7 @@ h1 {
     grid-template-columns: 1fr;
   }
 
-  .field:nth-child(1),
-  .field:nth-child(2),
-  .field:has(#cardholderName),
-  .field:has(#cardNumber) {
+  .field-wide {
     grid-column: auto;
   }
 

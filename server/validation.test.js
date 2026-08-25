@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { getEventBySlug, getPackage } from './events.js';
-import { validateField, validateParticipant, validatePayment, validateShares } from './validation.js';
+import { validateField, validateParticipant, validateParticipants, validatePayment, validateShares } from './validation.js';
 
 const event = getEventBySlug('desert-night');
 const fieldByKey = Object.fromEntries(event.participantFields.map((field) => [field.key, field]));
@@ -146,5 +146,122 @@ describe('validateShares', () => {
   it('rejects the wrong number of amounts', () => {
     assert.match(validateShares([1350, 1350], triple).shares, /each of the 3 guests/);
     assert.match(validateShares('900', triple).shares, /each of the 3 guests/);
+  });
+});
+
+function isoDateYearsAgo(years, dayOffset = 0) {
+  const today = new Date();
+  const date = new Date(today.getFullYear() - years, today.getMonth(), today.getDate() + dayOffset);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+describe('minimum age', () => {
+  it('accepts a guest who turns 18 today', () => {
+    assert.equal(validateField(fieldByKey.birthDate, isoDateYearsAgo(18)), null);
+  });
+
+  it('rejects a guest who turns 18 tomorrow', () => {
+    assert.equal(
+      validateField(fieldByKey.birthDate, isoDateYearsAgo(18, 1)),
+      'Every guest must be at least 18 years old.',
+    );
+  });
+
+  it('rejects a guest who is clearly under age', () => {
+    assert.equal(
+      validateField(fieldByKey.birthDate, isoDateYearsAgo(12)),
+      'Every guest must be at least 18 years old.',
+    );
+  });
+
+  it('still reports a future birth date as a future date', () => {
+    assert.equal(validateField(fieldByKey.birthDate, '2999-01-01'), 'Birth date cannot be in the future.');
+  });
+});
+
+describe('validateParticipants', () => {
+  const adult = {
+    phone: '0500000001',
+    idNumber: '000000001',
+    email: 'guest@example.com',
+    birthDate: '1990-01-01',
+  };
+
+  function validateThree(...participants) {
+    return validateParticipants(event.participantFields, participants, 3);
+  }
+
+  it('accepts three different people', () => {
+    const errors = validateThree(
+      adult,
+      { ...adult, phone: '0500000002', idNumber: '000000002', email: 'two@example.com' },
+      { ...adult, phone: '0500000003', idNumber: '000000003', email: 'three@example.com' },
+    );
+
+    assert.deepEqual(errors, {});
+  });
+
+  it('rejects a repeated phone number on the later participant only', () => {
+    const errors = validateThree(
+      adult,
+      { ...adult, idNumber: '000000002', email: 'two@example.com' },
+      { ...adult, phone: '0500000003', idNumber: '000000003', email: 'three@example.com' },
+    );
+
+    assert.equal(errors['participants.1.phone'], 'Each guest needs their own phone number.');
+    assert.equal(errors['participants.0.phone'], undefined);
+  });
+
+  it('rejects a repeated ID number', () => {
+    const errors = validateThree(
+      adult,
+      { ...adult, phone: '0500000002', email: 'two@example.com' },
+      { ...adult, phone: '0500000003', idNumber: '000000003', email: 'three@example.com' },
+    );
+
+    assert.equal(errors['participants.1.idNumber'], 'Each guest needs their own ID number.');
+  });
+
+  it('rejects a repeated email address', () => {
+    const errors = validateThree(
+      adult,
+      { ...adult, phone: '0500000002', idNumber: '000000002' },
+      { ...adult, phone: '0500000003', idNumber: '000000003', email: 'three@example.com' },
+    );
+
+    assert.equal(errors['participants.1.email'], 'Each guest needs their own email address.');
+  });
+
+  it('compares contact details past formatting and case', () => {
+    const errors = validateThree(
+      adult,
+      { phone: '050-000-0001', idNumber: '000-000-002', email: 'two@example.com', birthDate: '1990-01-01' },
+      { phone: '0500000003', idNumber: '000000003', email: 'GUEST@Example.com', birthDate: '1990-01-01' },
+    );
+
+    assert.equal(errors['participants.1.phone'], 'Each guest needs their own phone number.');
+    assert.equal(errors['participants.2.email'], 'Each guest needs their own email address.');
+  });
+
+  it('does not report a duplicate on a field that is already invalid', () => {
+    const errors = validateThree(
+      { ...adult, phone: '' },
+      { ...adult, phone: '', idNumber: '000000002', email: 'two@example.com' },
+      { ...adult, phone: '0500000003', idNumber: '000000003', email: 'three@example.com' },
+    );
+
+    assert.equal(errors['participants.1.phone'], 'Phone number is required.');
+  });
+
+  it('allows a shared birth date, which is not a contact detail', () => {
+    const errors = validateThree(
+      adult,
+      { ...adult, phone: '0500000002', idNumber: '000000002', email: 'two@example.com' },
+      { ...adult, phone: '0500000003', idNumber: '000000003', email: 'three@example.com' },
+    );
+
+    assert.deepEqual(errors, {});
   });
 });
