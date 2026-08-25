@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { createBooking } from './api.js';
 import { emptyParticipant, emptyPayment, PaymentFields, SchemaField } from './fields.jsx';
 import { PackageChoice } from './PackageChoice.jsx';
-import { formatMoney, participantCountLabel, participantLabel } from './format.js';
+import { SplitEditor, splitEvenly } from './SplitEditor.jsx';
+import { formatMoney, parseAmount, participantCountLabel, participantLabel } from './format.js';
 import { navigate } from './router.js';
-import { validateParticipants, validatePayment } from '../server/validation.js';
+import { validateParticipants, validatePayment, validateShares } from '../server/validation.js';
 
 function resize(list, size, makeEmpty) {
   return Array.from({ length: size }, (_, index) => list[index] ?? makeEmpty());
@@ -21,6 +22,8 @@ function withoutFormScopedErrors(errors) {
 export function Checkout({ event }) {
   const [packageId, setPackageId] = useState(event.packages[0]?.id);
   const [participants, setParticipants] = useState(() => [emptyParticipant(event.participantFields)]);
+  const [payMode, setPayMode] = useState('full');
+  const [amounts, setAmounts] = useState(['']);
   const [payment, setPayment] = useState(emptyPayment);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
@@ -41,6 +44,10 @@ export function Checkout({ event }) {
     }
     setParticipants((current) =>
       resize(current, selectedPackage.participantCount, () => emptyParticipant(event.participantFields)));
+    setAmounts((current) => resize(current, selectedPackage.participantCount, () => ''));
+    if (selectedPackage.participantCount === 1) {
+      setPayMode('full');
+    }
     setErrors(withoutFormScopedErrors);
     setFormError(null);
   }, [selectedPackage?.participantCount]);
@@ -49,7 +56,9 @@ export function Checkout({ event }) {
     return <p className="banner banner-error" role="alert">This event has no room package to buy.</p>;
   }
 
-  const shares = participants.map((_, index) => (index === 0 ? selectedPackage.price : 0));
+  const shares = payMode === 'split'
+    ? amounts.map(parseAmount)
+    : participants.map((_, index) => (index === 0 ? selectedPackage.price : 0));
 
   function clearError(path) {
     setFormError(null);
@@ -67,6 +76,26 @@ export function Checkout({ event }) {
     clearError(`participants.${index}.${key}`);
   }
 
+  function updateAmount(index, value) {
+    setAmounts((current) => current.map((amount, position) => (position === index ? value : amount)));
+    clearError(`shares.${index}`);
+    clearError('shares');
+  }
+
+  function handleSplitEvenly() {
+    setAmounts(splitEvenly(selectedPackage.price, selectedPackage.participantCount));
+    setErrors((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(next)) {
+        if (key === 'shares' || key.startsWith('shares.')) {
+          delete next[key];
+        }
+      }
+      return next;
+    });
+    setFormError(null);
+  }
+
   function updatePayment(key, value) {
     setPayment((current) => ({ ...current, [key]: value }));
     clearError(`payment.${key}`);
@@ -80,6 +109,7 @@ export function Checkout({ event }) {
 
     const nextErrors = {
       ...validateParticipants(event.participantFields, participants, selectedPackage.participantCount),
+      ...validateShares(shares, selectedPackage),
       ...validatePayment(payment),
     };
     setErrors(nextErrors);
@@ -107,7 +137,8 @@ export function Checkout({ event }) {
     }
   }
 
-  const dueNow = formatMoney(shares[0], selectedPackage.currency);
+  const organizerShare = Number.isInteger(shares[0]) ? shares[0] : 0;
+  const dueNow = formatMoney(organizerShare, selectedPackage.currency);
 
   return (
     <form className="checkout" onSubmit={handleSubmit} noValidate>
@@ -139,6 +170,19 @@ export function Checkout({ event }) {
           </fieldset>
         ))}
 
+        {selectedPackage.participantCount > 1 ? (
+          <SplitEditor
+            selectedPackage={selectedPackage}
+            mode={payMode}
+            onModeChange={setPayMode}
+            amounts={amounts}
+            onAmountChange={updateAmount}
+            onSplitEvenly={handleSplitEvenly}
+            errors={errors}
+            disabled={submitting}
+          />
+        ) : null}
+
         <PaymentFields
           payment={payment}
           errors={errors}
@@ -154,6 +198,10 @@ export function Checkout({ event }) {
             <div>
               <dt>{selectedPackage.name}</dt>
               <dd>{participantCountLabel(selectedPackage.participantCount)}</dd>
+            </div>
+            <div>
+              <dt>You pay now</dt>
+              <dd>{dueNow}</dd>
             </div>
             <div className="summary-total">
               <dt>Room total</dt>
