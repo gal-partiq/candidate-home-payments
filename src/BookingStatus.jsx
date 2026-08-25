@@ -147,13 +147,17 @@ export function BookingStatus({ event, token }) {
 
 function CopyLink({ path, label }) {
   const [copyState, setCopyState] = useState('idle');
+  const revertTimer = useRef(null);
   const url = `${window.location.origin}${path}`;
 
+  useEffect(() => () => clearTimeout(revertTimer.current), []);
+
   async function copy() {
+    clearTimeout(revertTimer.current);
     try {
       await navigator.clipboard.writeText(url);
       setCopyState('copied');
-      setTimeout(() => setCopyState('idle'), 2000);
+      revertTimer.current = setTimeout(() => setCopyState('idle'), 2000);
     } catch {
       setCopyState('failed');
     }
