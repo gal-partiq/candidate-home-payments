@@ -2245,6 +2245,8 @@ export function Ticket({ event, eventPackage, ticket, holderLabel }) {
 
 Create `src/BookingStatus.jsx`. It polls every five seconds while the booking is pending so shares appear without a manual refresh, and stops once the booking completes.
 
+Two details here are load-bearing, not incidental. **A successful poll clears `loadError`.** Without that, one transient network blip would replace a working page with "This booking could not be loaded" permanently — the polling interval keeps running and keeps succeeding behind the frozen error screen, and nothing ever clears it, so only a manual reload recovers. This page is meant to be left open for hours while guests pay, which is exactly the window in which a blip is likely. **The copy button has a distinct failure state.** `navigator.clipboard` is undefined on insecure origins and `writeText` can reject; resetting to the idle "Copy" label would tell the organizer nothing, and they could paste unrelated clipboard content into a message to a guest.
+
 ```jsx
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchBooking } from './api.js';
@@ -2272,7 +2274,11 @@ export function BookingStatus({ event, token }) {
     (signal) =>
       fetchBooking(token)
         .then((next) => {
-          if (!signal.aborted) setBooking(next);
+          if (signal.aborted) {
+            return;
+          }
+          setBooking(next);
+          setLoadError(null);
         })
         .catch((error) => {
           if (!signal.aborted) setLoadError(error.message ?? 'This booking could not be loaded.');
@@ -2383,25 +2389,30 @@ export function BookingStatus({ event, token }) {
 }
 
 function CopyLink({ path }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState('idle');
   const url = `${window.location.origin}${path}`;
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState('copied');
+      setTimeout(() => setCopyState('idle'), 2000);
     } catch {
-      setCopied(false);
+      setCopyState('failed');
     }
   }
+
+  const buttonText = { copied: 'Copied', failed: 'Copy failed', idle: 'Copy' }[copyState];
 
   return (
     <span className="copy-link">
       <input className="copy-input" type="text" value={url} readOnly aria-label="Payment link" />
       <button className="ghost" type="button" onClick={copy}>
-        {copied ? 'Copied' : 'Copy'}
+        {buttonText}
       </button>
+      {copyState === 'failed' ? (
+        <span className="copy-failed" role="alert">Copy the link from the box instead.</span>
+      ) : null}
     </span>
   );
 }
@@ -2507,6 +2518,11 @@ Append to `src/styles.css`:
   width: auto;
   padding: 8px 14px;
   font-size: 0.9rem;
+}
+
+.copy-failed {
+  color: var(--danger);
+  font-size: 0.85rem;
 }
 
 .tickets {
