@@ -24,7 +24,11 @@ export function BookingStatus({ event, token }) {
     (signal) =>
       fetchBooking(token)
         .then((next) => {
-          if (!signal.aborted) setBooking(next);
+          if (signal.aborted) {
+            return;
+          }
+          setBooking(next);
+          setLoadError(null);
         })
         .catch((error) => {
           if (!signal.aborted) setLoadError(error.message ?? 'This booking could not be loaded.');
@@ -142,18 +146,20 @@ export function BookingStatus({ event, token }) {
 }
 
 function CopyLink({ path, label }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState('idle');
   const url = `${window.location.origin}${path}`;
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState('copied');
+      setTimeout(() => setCopyState('idle'), 2000);
     } catch {
-      setCopied(false);
+      setCopyState('failed');
     }
   }
+
+  const buttonText = { copied: 'Copied', failed: 'Copy failed', idle: 'Copy' }[copyState];
 
   return (
     <span className="copy-link">
@@ -165,8 +171,11 @@ function CopyLink({ path, label }) {
         aria-label={`Payment link for ${label}`}
       />
       <button className="ghost" type="button" onClick={copy}>
-        {copied ? 'Copied' : 'Copy'}
+        {buttonText}
       </button>
+      {copyState === 'failed' ? (
+        <span className="copy-failed" role="alert">Copy the link from the box instead.</span>
+      ) : null}
     </span>
   );
 }

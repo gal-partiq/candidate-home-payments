@@ -624,6 +624,11 @@ h1 {
   font-size: 0.9rem;
 }
 
+.copy-failed {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
 .tickets {
   display: grid;
   gap: 14px;
