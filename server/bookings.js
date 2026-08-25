@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { findEventBySlug, getPackage } from './events.js';
-import { collectBookingErrors } from './validation.js';
+import { collectBookingErrors, validatePayment } from './validation.js';
 
 const bookings = new Map();
 
@@ -135,4 +135,82 @@ export function getBookingCount() {
 
 export function resetBookings() {
   bookings.clear();
+}
+
+function notFound() {
+  return { statusCode: 404, code: 'NOT_FOUND', message: 'This link is no longer valid.' };
+}
+
+function findByOrganizerToken(organizerToken) {
+  return [...bookings.values()].find((booking) => booking.organizerToken === organizerToken);
+}
+
+function findByPayToken(payToken) {
+  for (const booking of bookings.values()) {
+    const participant = booking.participants.find((item) => item.payToken === payToken);
+    if (participant) {
+      return { booking, participant };
+    }
+  }
+  return null;
+}
+
+function publicShare(booking, participant) {
+  const paid = amountPaid(booking);
+  return {
+    packageId: booking.packageId,
+    currency: booking.currency,
+    totalPrice: booking.totalPrice,
+    amount: participant.amount,
+    shareStatus: participant.shareStatus,
+    paidAt: participant.paidAt,
+    bookingStatus: booking.status,
+    amountRemaining: booking.totalPrice - paid,
+    sharesOutstanding: booking.participants.filter((item) => item.shareStatus === 'pending').length,
+    ticket: participant.ticket,
+  };
+}
+
+export function getBookingByOrganizerToken(organizerToken) {
+  const booking = findByOrganizerToken(organizerToken);
+  if (!booking) {
+    throw notFound();
+  }
+  return publicBooking(booking);
+}
+
+export function getShareByPayToken(payToken) {
+  const found = findByPayToken(payToken);
+  if (!found) {
+    throw notFound();
+  }
+  return publicShare(found.booking, found.participant);
+}
+
+export function payShare({ payToken, payment }) {
+  const found = findByPayToken(payToken);
+  if (!found) {
+    throw notFound();
+  }
+
+  const { booking, participant } = found;
+  if (participant.shareStatus === 'paid') {
+    throw {
+      statusCode: 409,
+      code: 'SHARE_ALREADY_PAID',
+      message: 'This share has already been paid.',
+    };
+  }
+
+  const fields = validatePayment(payment);
+  if (Object.keys(fields).length > 0) {
+    throw validationError(fields);
+  }
+
+  participant.shareStatus = 'paid';
+  participant.paidAt = new Date().toISOString();
+  logState('share.paid', booking);
+  completeIfFullyPaid(booking);
+
+  return publicShare(booking, participant);
 }

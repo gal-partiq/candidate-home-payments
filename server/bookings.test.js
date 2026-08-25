@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { createBooking, getBookingCount, resetBookings } from './bookings.js';
+import {
+  createBooking,
+  getBookingByOrganizerToken,
+  getBookingCount,
+  getShareByPayToken,
+  payShare,
+  resetBookings,
+} from './bookings.js';
 
 const validPayment = {
   cardholderName: 'Test User',
@@ -202,6 +209,146 @@ describe('createBooking — rejected input', () => {
         payment: { ...validPayment, cvv: '1' },
       }),
       (error) => error.fields['payment.cvv'] === 'Enter a 3 or 4 digit CVV.',
+    );
+  });
+});
+
+function splitBooking() {
+  return createBooking({
+    eventSlug: 'desert-night',
+    packageId: 'triple-room',
+    participants: threeGuests,
+    shares: [900, 900, 900],
+    payment: validPayment,
+  });
+}
+
+function tokenOf(booking, index) {
+  return booking.participants[index].payPath.split('/').pop();
+}
+
+describe('getBookingByOrganizerToken', () => {
+  it('returns the booking for a valid token', () => {
+    const created = splitBooking();
+    const found = getBookingByOrganizerToken(created.organizerToken);
+
+    assert.equal(found.organizerToken, created.organizerToken);
+    assert.equal(found.amountRemaining, 1800);
+  });
+
+  it('rejects an unknown token', () => {
+    assert.throws(
+      () => getBookingByOrganizerToken('not-a-token'),
+      (error) => error.statusCode === 404 && error.code === 'NOT_FOUND',
+    );
+  });
+});
+
+describe('getShareByPayToken', () => {
+  it('returns the guest view without the other guests details', () => {
+    const booking = splitBooking();
+    const share = getShareByPayToken(tokenOf(booking, 1));
+
+    assert.equal(share.amount, 900);
+    assert.equal(share.shareStatus, 'pending');
+    assert.equal(share.totalPrice, 2700);
+    assert.equal(share.amountRemaining, 1800);
+    assert.equal(share.sharesOutstanding, 2);
+    assert.equal(share.bookingStatus, 'pending');
+    assert.equal(share.ticket, null);
+    assert.equal(JSON.stringify(share).includes('guest1@example.com'), false);
+    assert.equal(JSON.stringify(share).includes('guest3@example.com'), false);
+  });
+
+  it('rejects an unknown token', () => {
+    assert.throws(
+      () => getShareByPayToken('not-a-token'),
+      (error) => error.statusCode === 404 && error.code === 'NOT_FOUND',
+    );
+  });
+});
+
+describe('payShare', () => {
+  it('marks the share paid and leaves the booking pending while money is missing', () => {
+    const booking = splitBooking();
+    const share = payShare({ payToken: tokenOf(booking, 1), payment: validPayment });
+
+    assert.equal(share.shareStatus, 'paid');
+    assert.equal(typeof share.paidAt, 'string');
+    assert.equal(share.bookingStatus, 'pending');
+    assert.equal(share.ticket, null);
+
+    const organizerView = getBookingByOrganizerToken(booking.organizerToken);
+    assert.equal(organizerView.amountPaid, 1800);
+    assert.equal(organizerView.amountRemaining, 900);
+    assert.deepEqual(
+      organizerView.participants.map((participant) => participant.shareStatus),
+      ['paid', 'paid', 'pending'],
+    );
+  });
+
+  it('completes the booking and issues every ticket on the last payment', () => {
+    const booking = splitBooking();
+    payShare({ payToken: tokenOf(booking, 1), payment: validPayment });
+    const lastShare = payShare({ payToken: tokenOf(booking, 2), payment: validPayment });
+
+    assert.equal(lastShare.bookingStatus, 'completed');
+    assert.equal(lastShare.ticket.status, 'issued');
+
+    const organizerView = getBookingByOrganizerToken(booking.organizerToken);
+    assert.equal(organizerView.status, 'completed');
+    assert.equal(organizerView.amountRemaining, 0);
+    assert.equal(organizerView.participants.length, 3);
+    assert.equal(
+      organizerView.participants.every((participant) => participant.ticket?.status === 'issued'),
+      true,
+    );
+    assert.equal(
+      new Set(organizerView.participants.map((participant) => participant.ticket.id)).size,
+      3,
+    );
+  });
+
+  it('keeps the link working after payment so the guest can see their ticket', () => {
+    const booking = splitBooking();
+    const payToken = tokenOf(booking, 1);
+    payShare({ payToken, payment: validPayment });
+    payShare({ payToken: tokenOf(booking, 2), payment: validPayment });
+
+    const share = getShareByPayToken(payToken);
+    assert.equal(share.shareStatus, 'paid');
+    assert.equal(share.ticket.status, 'issued');
+  });
+
+  it('refuses to charge the same share twice', () => {
+    const booking = splitBooking();
+    const payToken = tokenOf(booking, 1);
+    payShare({ payToken, payment: validPayment });
+
+    assert.throws(
+      () => payShare({ payToken, payment: validPayment }),
+      (error) => error.statusCode === 409 && error.code === 'SHARE_ALREADY_PAID',
+    );
+
+    assert.equal(getBookingByOrganizerToken(booking.organizerToken).amountPaid, 1800);
+  });
+
+  it('rejects invalid card details without marking the share paid', () => {
+    const booking = splitBooking();
+    const payToken = tokenOf(booking, 1);
+
+    assert.throws(
+      () => payShare({ payToken, payment: { ...validPayment, cardNumber: '424242' } }),
+      (error) => error.code === 'VALIDATION_ERROR' && error.fields['payment.cardNumber'] !== undefined,
+    );
+
+    assert.equal(getShareByPayToken(payToken).shareStatus, 'pending');
+  });
+
+  it('rejects an unknown token', () => {
+    assert.throws(
+      () => payShare({ payToken: 'not-a-token', payment: validPayment }),
+      (error) => error.statusCode === 404,
     );
   });
 });
