@@ -48,6 +48,21 @@ page updates on its own. Once every share is paid, all three tickets appear.
 
 Bookings live in memory: restarting the server clears them and invalidates the links.
 
+## Layout notes
+
+Two rules in `src/styles.css` look like mistakes and should be left alone.
+
+**The panel legend is floated.** Every card is a `<fieldset>` and its title a
+`<legend>`. Browsers place a legend in the fieldset's top border area, which the
+card's background and padding never reach, so the top half of every title used to
+render outside the card. Floating the legend is how the spec lets an author opt out
+of that placement; `clear` on the element after it keeps the original spacing.
+
+**`.field` sets `align-content: start`.** Fields share a two-column grid and stretch
+to the tallest field in their row. Left to stretch, the spare height is divided
+between the label and input rows, so a field with no help text or error — Birth date,
+beside Email address — drew a taller input sitting lower than its neighbour.
+
 ## Assignment
 
 See [ASSIGNMENT.md](./ASSIGNMENT.md).

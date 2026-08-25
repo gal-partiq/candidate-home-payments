@@ -175,10 +175,20 @@ h1 {
   margin: 0;
 }
 
+/* Floating the legend takes it out of the fieldset's border area, where the
+   panel's background and padding do not reach and half the text renders
+   outside the card. Without the float the panel padding cannot apply to it. */
 .panel legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
   padding: 0;
   font-family: var(--display);
   font-size: 1.5rem;
+}
+
+.panel legend + * {
+  clear: both;
 }
 
 .panel-lede,
@@ -201,8 +211,12 @@ h1 {
   margin-top: 18px;
 }
 
+/* Rows must not stretch: a field is sized by the tallest one in its grid row,
+   and stretching would grow the label and input of a field that has no help
+   text or error out of line with its neighbour. */
 .field {
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 
