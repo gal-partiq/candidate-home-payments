@@ -64,7 +64,7 @@ Booking {
       details: { phone, idNumber, email, birthDate }
       amount: number             // assigned share, integer >= 0
       shareStatus: 'pending' | 'paid' | 'not_required'
-      payToken: uuid | null      // present only for unpaid guest shares
+      payToken: uuid | null      // guest shares that owe money; outlives payment
       paidAt: iso8601 | null
       ticket: { id, status } | null
     }
@@ -81,7 +81,9 @@ Decisions embedded here:
 - **Tokens are capabilities.** The internal booking `id` is never sent to a
   client. The organizer reaches the booking through `organizerToken`; each
   paying guest reaches their share through their own `payToken`. Unguessable
-  UUIDs stand in for the SMS-delivered links the real product would use.
+  UUIDs stand in for the SMS-delivered links the real product would use. A
+  `payToken` keeps resolving after the share is paid, so a guest who reopens
+  their link sees the paid state and, once the room is fully paid, their ticket.
 - **Tickets hang off participants, not the booking**, and stay `null` until the
   booking completes. The assignment issues a ticket per guest.
 - **Money is whole shekels.** Non-integer shares are a validation error. This
