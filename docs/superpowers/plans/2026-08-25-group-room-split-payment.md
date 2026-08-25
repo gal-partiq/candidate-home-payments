@@ -2247,6 +2247,8 @@ Create `src/BookingStatus.jsx`. It polls every five seconds while the booking is
 
 Two details here are load-bearing, not incidental. **A successful poll clears `loadError`.** Without that, one transient network blip would replace a working page with "This booking could not be loaded" permanently — the polling interval keeps running and keeps succeeding behind the frozen error screen, and nothing ever clears it, so only a manual reload recovers. This page is meant to be left open for hours while guests pay, which is exactly the window in which a blip is likely. **The copy button has a distinct failure state.** `navigator.clipboard` is undefined on insecure origins and `writeText` can reject; resetting to the idle "Copy" label would tell the organizer nothing, and they could paste unrelated clipboard content into a message to a guest.
 
+The revert timer is held in a ref and cleared at the start of every `copy()` call for a reason that only bites once the failure state exists: a successful copy arms a 2-second revert, and if the next click fails before that timer fires, the stale timer would clobber `'failed'` back to `'idle'` and silently erase the warning. Clearing it on entry also covers unmount, for the case where a share is paid while a revert is still pending.
+
 ```jsx
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchBooking } from './api.js';
@@ -2390,13 +2392,17 @@ export function BookingStatus({ event, token }) {
 
 function CopyLink({ path }) {
   const [copyState, setCopyState] = useState('idle');
+  const revertTimer = useRef(null);
   const url = `${window.location.origin}${path}`;
 
+  useEffect(() => () => clearTimeout(revertTimer.current), []);
+
   async function copy() {
+    clearTimeout(revertTimer.current);
     try {
       await navigator.clipboard.writeText(url);
       setCopyState('copied');
-      setTimeout(() => setCopyState('idle'), 2000);
+      revertTimer.current = setTimeout(() => setCopyState('idle'), 2000);
     } catch {
       setCopyState('failed');
     }
