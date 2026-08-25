@@ -1924,6 +1924,8 @@ export function SplitEditor({
     return Number.isInteger(parsed) ? total + parsed : total;
   }, 0);
   const remaining = price - assigned;
+  const everyAmountEntered = amounts.every((amount) => Number.isInteger(parseAmount(amount)));
+  const covered = everyAmountEntered && remaining === 0;
 
   return (
     <fieldset className="panel">
@@ -1958,9 +1960,11 @@ export function SplitEditor({
       {mode === 'split' ? (
         <div className="split-editor">
           <div className="split-head">
-            <p className={`split-remaining${remaining === 0 ? ' split-remaining-done' : ''}`} role="status">
+            <p className={`split-remaining${covered ? ' split-remaining-done' : ''}`} role="status">
               {formatMoney(assigned, currency)} of {formatMoney(price, currency)} assigned
-              {remaining === 0 ? ' — the room is covered.' : ` — ${formatMoney(remaining, currency)} left.`}
+              {covered ? ' — the room is covered.' : null}
+              {!covered && remaining === 0 ? ' — enter an amount for every guest.' : null}
+              {remaining !== 0 ? ` — ${formatMoney(remaining, currency)} left.` : null}
             </p>
             <button className="ghost" type="button" onClick={onSplitEvenly} disabled={disabled}>
               Split evenly
@@ -2003,6 +2007,8 @@ export function SplitEditor({
 ```
 
 Note on the running total: amounts that are not yet valid numbers are skipped rather than treated as zero, so a half-typed field does not make the indicator jump around. `validateShares` is what rejects them on submit.
+
+That skip is why the "covered" state needs `everyAmountEntered` as well as `remaining === 0`. Without it, `['1350', '1350', '']` would announce "the room is covered" — the two filled amounts already sum to the price — while the submitted shares are `[1350, 1350, NaN]` and the server rejects them. The organizer would be told the room is paid for and then bounced. The indicator must never state a money conclusion the submit path contradicts.
 
 - [ ] **Step 2: Wire the editor into `Checkout.jsx`**
 
@@ -2757,6 +2763,7 @@ Walks every scenario the assignment lists, then writes the run instructions and 
 
 **Files:**
 - Modify: `server/bookings.test.js` (replace the flaky card-leak assertion, add a whitelist test)
+- Create: `src/SplitEditor.test.js`
 - Modify: `README.md`
 - Create: `NOTES.md`
 
@@ -2802,7 +2809,50 @@ Then prove the whitelist assertion is load-bearing by adding a test beside it:
   });
 ```
 
-- [ ] **Step 2: Run the full suite**
+- [ ] **Step 2: Lock the splitEvenly invariants**
+
+`splitEvenly` is new money math with no test, in a repo that already unit-tests pure client logic (`src/router.test.js`). Its two invariants are exactly the assignment's rules, so assert them directly.
+
+Create `src/SplitEditor.test.js`:
+
+```js
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { getEventBySlug, getPackage } from '../server/events.js';
+import { validateShares } from '../server/validation.js';
+import { splitEvenly } from './SplitEditor.jsx';
+
+const event = getEventBySlug('desert-night');
+const triple = getPackage(event, 'triple-room');
+
+describe('splitEvenly', () => {
+  it('divides a price that splits exactly', () => {
+    assert.deepEqual(splitEvenly(2700, 3), ['900', '900', '900']);
+  });
+
+  it('gives the remainder to the organizer', () => {
+    assert.deepEqual(splitEvenly(2701, 3), ['901', '900', '900']);
+    assert.deepEqual(splitEvenly(2702, 3), ['902', '900', '900']);
+  });
+
+  it('produces a division the server accepts', () => {
+    const shares = splitEvenly(triple.price, triple.participantCount).map(Number);
+    assert.deepEqual(validateShares(shares, triple), {});
+  });
+
+  it('never gives a guest more than the organizer, for any remainder', () => {
+    for (let price = 2700; price <= 2708; price += 1) {
+      const shares = splitEvenly(price, 3).map(Number);
+      assert.equal(shares.reduce((sum, share) => sum + share, 0), price);
+      assert.equal(shares.every((share) => share <= shares[0]), true);
+    }
+  });
+});
+```
+
+Importing a `.jsx` file from a `node:test` file works here because `splitEvenly` is a plain function and Node parses the module's other JSX only when it is evaluated — if Node rejects the import, move `splitEvenly` into `src/format.js` and import it from there instead, updating `src/SplitEditor.jsx` and `src/Checkout.jsx` to match.
+
+- [ ] **Step 3: Run the full suite**
 
 ```bash
 npm test
@@ -2810,7 +2860,7 @@ npm test
 
 Expected: every suite passes. Record the actual counts; do not claim a pass without seeing it. Run it several times — the assertion you just replaced was the suite's only known source of nondeterminism, so repeated green runs are the evidence that it is gone.
 
-- [ ] **Step 3: Walk the seven assignment scenarios in the browser**
+- [ ] **Step 4: Walk the seven assignment scenarios in the browser**
 
 ```bash
 npm run dev
@@ -2826,7 +2876,7 @@ Confirm each one, and check the server log prints a state line for each booking 
 6. 899/901/900 and 900/900/800 cannot be submitted, and the messages say what to fix.
 7. When the room is fully paid, all three participants have tickets.
 
-- [ ] **Step 4: Rewrite the README's usage section**
+- [ ] **Step 5: Rewrite the README's usage section**
 
 Replace the "Try a purchase" section of `README.md` with:
 
@@ -2878,7 +2928,7 @@ page updates on its own. Once every share is paid, all three tickets appear.
 Bookings live in memory: restarting the server clears them and invalidates the links.
 ````
 
-- [ ] **Step 5: Write the decision note**
+- [ ] **Step 6: Write the decision note**
 
 Create `NOTES.md`:
 
@@ -2938,7 +2988,7 @@ future hold-and-capture flow or a per-share refund would extend the participant
 record rather than restructure the booking.
 ```
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add README.md NOTES.md
