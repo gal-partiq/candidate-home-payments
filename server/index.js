@@ -2,7 +2,12 @@ import express from 'express';
 import { pathToFileURL } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { getEventBySlug } from './events.js';
-import { createPurchase } from './purchases.js';
+import {
+  createBooking,
+  getBookingByOrganizerToken,
+  getShareByPayToken,
+  payShare,
+} from './bookings.js';
 
 const port = Number.parseInt(process.env.PORT ?? '5050', 10);
 
@@ -14,25 +19,42 @@ export function createApp() {
     res.json(getEventBySlug(req.params.slug));
   });
 
-  app.post('/api/purchases', (req, res) => {
-    const body = req.body;
+  function requireObjectBody(body) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw {
         statusCode: 400,
         code: 'VALIDATION_ERROR',
         message: 'Please correct the highlighted fields.',
-        fields: { body: 'Send a JSON purchase request.' },
+        fields: { body: 'Send a JSON request body.' },
       };
     }
+    return body;
+  }
 
-    const purchase = createPurchase({
+  app.post('/api/bookings', (req, res) => {
+    const body = requireObjectBody(req.body);
+    const booking = createBooking({
       eventSlug: body.eventSlug,
       packageId: body.packageId,
-      participant: body.participant,
+      participants: body.participants,
+      shares: body.shares,
       payment: body.payment,
     });
 
-    res.status(201).json(purchase);
+    res.status(201).json(booking);
+  });
+
+  app.get('/api/bookings/:organizerToken', (req, res) => {
+    res.json(getBookingByOrganizerToken(req.params.organizerToken));
+  });
+
+  app.get('/api/pay/:payToken', (req, res) => {
+    res.json(getShareByPayToken(req.params.payToken));
+  });
+
+  app.post('/api/pay/:payToken', (req, res) => {
+    const body = requireObjectBody(req.body);
+    res.json(payShare({ payToken: req.params.payToken, payment: body.payment }));
   });
 
   app.use((error, _req, res, _next) => {

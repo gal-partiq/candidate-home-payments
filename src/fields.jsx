@@ -1,4 +1,5 @@
-import { formatCardNumber, formatExpiry, todayIsoDate } from './format.js';
+import { latestAllowedDate } from '../server/validation.js';
+import { formatCardNumber, formatExpiry } from './format.js';
 
 const FIELD_TYPES = new Set(['text', 'tel', 'email', 'date']);
 
@@ -15,12 +16,12 @@ export function emptyPayment() {
   };
 }
 
-export function SchemaField({ field, value, error, disabled, onChange }) {
+export function SchemaField({ field, value, error, disabled, onChange, idPrefix = 'participant' }) {
   if (!FIELD_TYPES.has(field.type)) {
     throw new Error(`Unknown participant field type: ${field.type}`);
   }
 
-  const fieldId = `participant-${field.key}`;
+  const fieldId = `${idPrefix}-${field.key}`;
   const helpId = `${fieldId}-help`;
   const errorId = `${fieldId}-error`;
   const describedBy = [field.helpText ? helpId : null, error ? errorId : null]
@@ -28,7 +29,7 @@ export function SchemaField({ field, value, error, disabled, onChange }) {
     .join(' ') || undefined;
 
   return (
-    <div className={`field${error ? ' field-invalid' : ''}`}>
+    <div className={`field${field.fullWidth ? ' field-wide' : ''}${error ? ' field-invalid' : ''}`}>
       <label htmlFor={fieldId}>
         {field.label}
         {field.required ? <span aria-hidden="true"> *</span> : null}
@@ -43,7 +44,7 @@ export function SchemaField({ field, value, error, disabled, onChange }) {
         inputMode={field.inputMode}
         placeholder={field.placeholder}
         required={field.required}
-        max={field.type === 'date' && field.validation?.notFuture ? todayIsoDate() : undefined}
+        max={field.type === 'date' ? latestAllowedDate(field) : undefined}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
         disabled={disabled}
@@ -63,6 +64,7 @@ export function PaymentFields({ payment, errors, disabled, onChange }) {
         <TextField
           id="cardholderName"
           label="Name on card"
+          wide
           autoComplete="cc-name"
           value={payment.cardholderName}
           error={errors['payment.cardholderName']}
@@ -72,6 +74,7 @@ export function PaymentFields({ payment, errors, disabled, onChange }) {
         <TextField
           id="cardNumber"
           label="Card number"
+          wide
           autoComplete="cc-number"
           inputMode="numeric"
           placeholder="4242 4242 4242 4242"
@@ -107,11 +110,11 @@ export function PaymentFields({ payment, errors, disabled, onChange }) {
   );
 }
 
-function TextField({ id, label, value, error, disabled, onChange, ...inputProps }) {
+function TextField({ id, label, value, error, disabled, wide, onChange, ...inputProps }) {
   const errorId = `${id}-error`;
 
   return (
-    <div className={`field${error ? ' field-invalid' : ''}`}>
+    <div className={`field${wide ? ' field-wide' : ''}${error ? ' field-invalid' : ''}`}>
       <label htmlFor={id}>{label}</label>
       <input
         id={id}

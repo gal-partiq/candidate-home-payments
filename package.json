@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch --watch-path=server server/index.js",
-    "test": "node --test --test-concurrency=1 --test-reporter=spec server/*.test.js"
+    "test": "node --test --test-concurrency=1 --test-reporter=spec server/*.test.js src/*.test.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.2",

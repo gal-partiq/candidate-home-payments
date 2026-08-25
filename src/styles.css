@@ -175,10 +175,20 @@ h1 {
   margin: 0;
 }
 
+/* Floating the legend takes it out of the fieldset's border area, where the
+   panel's background and padding do not reach and half the text renders
+   outside the card. Without the float the panel padding cannot apply to it. */
 .panel legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
   padding: 0;
   font-family: var(--display);
   font-size: 1.5rem;
+}
+
+.panel legend + * {
+  clear: both;
 }
 
 .panel-lede,
@@ -201,15 +211,25 @@ h1 {
   margin-top: 18px;
 }
 
+/* One column per share, so every amount gets the same box whatever the room
+   size, rather than the two-column layout the longer detail fields need. The
+   narrow-screen rule below still collapses it to a single column. */
+.split-amounts {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+/* Rows must not stretch: a field is sized by the tallest one in its grid row,
+   and stretching would grow the label and input of a field that has no help
+   text or error out of line with its neighbour. */
 .field {
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 
-.field:nth-child(1),
-.field:nth-child(2),
-.field:has(#cardholderName),
-.field:has(#cardNumber) {
+/* Which fields span the row is a property of the field — see `fullWidth` in
+   the event schema — not of where it happens to sit in the grid. */
+.field-wide {
   grid-column: 1 / -1;
 }
 
@@ -431,10 +451,7 @@ h1 {
     grid-template-columns: 1fr;
   }
 
-  .field:nth-child(1),
-  .field:nth-child(2),
-  .field:has(#cardholderName),
-  .field:has(#cardNumber) {
+  .field-wide {
     grid-column: auto;
   }
 
@@ -448,5 +465,198 @@ h1 {
   .confirmation,
   .load-error {
     padding: 18px;
+  }
+}
+
+.package-choices {
+  display: grid;
+  gap: 12px;
+}
+
+.package-choice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.package-choice-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.package-choice input {
+  margin-top: 4px;
+}
+
+.package-choice-body {
+  display: grid;
+  gap: 4px;
+}
+
+.package-choice-name {
+  font-weight: 700;
+}
+
+.package-choice-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.pay-modes {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.pay-mode {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.pay-mode-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.split-editor {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.split-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.split-remaining {
+  margin: 0;
+  font-weight: 700;
+}
+
+.split-remaining-done {
+  color: var(--accent);
+}
+
+.split-head .ghost {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.booking {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 18px;
+}
+
+.share-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.share-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) auto auto minmax(0, 1.4fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.share-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.share-contact {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.share-amount {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 12, 36, 0.08);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.badge-paid {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-pending {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.copy-link {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.copy-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.copy-link .ghost {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.copy-failed {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.tickets {
+  display: grid;
+  gap: 14px;
+}
+
+@media (max-width: 760px) {
+  .share-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .copy-link {
+    grid-column: 1 / -1;
   }
 }

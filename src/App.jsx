@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { fetchEvent } from './api.js';
+import { BookingStatus } from './BookingStatus.jsx';
 import { Checkout } from './Checkout.jsx';
-import { Confirmation } from './Confirmation.jsx';
 import { formatEventWhen } from './format.js';
+import { GuestPayment } from './GuestPayment.jsx';
+import { useRoute } from './router.js';
 
 export default function App() {
   const [event, setEvent] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  const [result, setResult] = useState(null);
+  const route = useRoute();
 
   useEffect(() => {
     let cancelled = false;
@@ -36,21 +38,13 @@ export default function App() {
         {event && !hasKnownFields(event) ? (
           <LoadError message="This event form is misconfigured." />
         ) : null}
-        {event && hasKnownFields(event) && !result ? (
+        {event && hasKnownFields(event) ? (
           <>
-            <EventHero event={event} />
-            <Checkout event={event} onPaid={setResult} />
-          </>
-        ) : null}
-        {event && result ? (
-          <>
-            <EventHero event={event} compact />
-            <Confirmation
-              event={event}
-              purchase={result.purchase}
-              participant={result.participant}
-              onReset={() => setResult(null)}
-            />
+            <EventHero event={event} compact={route.name !== 'checkout'} />
+            {route.name === 'checkout' ? <Checkout event={event} /> : null}
+            {route.name === 'booking' ? <BookingStatus key={route.token} event={event} token={route.token} /> : null}
+            {route.name === 'pay' ? <GuestPayment key={route.token} event={event} token={route.token} /> : null}
+            {route.name === 'not-found' ? <LoadError message="This link is no longer valid." /> : null}
           </>
         ) : null}
       </main>
