@@ -23,6 +23,8 @@ export function SplitEditor({
     return Number.isInteger(parsed) ? total + parsed : total;
   }, 0);
   const remaining = price - assigned;
+  const everyAmountEntered = amounts.every((amount) => Number.isInteger(parseAmount(amount)));
+  const covered = everyAmountEntered && remaining === 0;
 
   return (
     <fieldset className="panel">
@@ -57,9 +59,11 @@ export function SplitEditor({
       {mode === 'split' ? (
         <div className="split-editor">
           <div className="split-head">
-            <p className={`split-remaining${remaining === 0 ? ' split-remaining-done' : ''}`} role="status">
+            <p className={`split-remaining${covered ? ' split-remaining-done' : ''}`} role="status">
               {formatMoney(assigned, currency)} of {formatMoney(price, currency)} assigned
-              {remaining === 0 ? ' — the room is covered.' : ` — ${formatMoney(remaining, currency)} left.`}
+              {covered ? ' — the room is covered.' : null}
+              {!covered && remaining === 0 ? ' — enter an amount for every guest.' : null}
+              {remaining !== 0 ? ` — ${formatMoney(remaining, currency)} left.` : null}
             </p>
             <button className="ghost" type="button" onClick={onSplitEvenly} disabled={disabled}>
               Split evenly
