@@ -121,14 +121,20 @@ describe('validateShares', () => {
     assert.equal(errors['shares.0'], undefined);
   });
 
-  it('rejects amounts that do not add up to the room price', () => {
-    const errors = validateShares([900, 1800, 100], triple);
+  it('rejects the assignment example where a guest outpays the organizer', () => {
+    const errors = validateShares([900, 1800, 0], triple);
     assert.match(errors['shares.1'], /more than your own share/);
-    assert.match(errors.shares, /add up to/);
+    assert.equal(errors.shares, undefined);
   });
 
   it('rejects a total below the room price', () => {
     assert.match(validateShares([900, 900, 800], triple).shares, /add up to/);
+  });
+
+  it('reports both problems when a division is wrong in two ways', () => {
+    const errors = validateShares([900, 1800, 100], triple);
+    assert.match(errors['shares.1'], /more than your own share/);
+    assert.match(errors.shares, /add up to/);
   });
 
   it('rejects amounts that are not whole numbers of at least zero', () => {
