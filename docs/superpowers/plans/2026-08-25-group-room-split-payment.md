@@ -282,7 +282,7 @@ Creates the booking store and the operation that turns a form submission into a 
     ```
     {
       organizerToken, status: 'pending'|'completed', packageId, currency,
-      totalPrice, amountPaid, amountRemaining,
+      totalPrice, amountPaid, amountRemaining, createdAt,
       participants: [{
         index, details: { phone, idNumber, email, birthDate },
         amount, shareStatus: 'pending'|'paid'|'not_required',
