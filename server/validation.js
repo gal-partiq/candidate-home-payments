@@ -226,6 +226,24 @@ export function validatePayment(payment) {
   return errors;
 }
 
+export function collectValidationErrors({ event, packageId, participant, payment, getPackage }) {
+  const fields = {};
+  if (!event) {
+    fields.eventSlug = 'Select a valid event.';
+  }
+
+  const selectedPackage = event ? getPackage(event, packageId) : null;
+  if (event && !selectedPackage) {
+    fields.packageId = 'Select a valid room package.';
+  }
+
+  if (event) {
+    Object.assign(fields, validateParticipant(event.participantFields, participant));
+  }
+  Object.assign(fields, validatePayment(payment));
+  return { selectedPackage, fields };
+}
+
 export function collectBookingErrors({ event, packageId, participants, shares, payment, getPackage }) {
   const fields = {};
   if (!event) {
