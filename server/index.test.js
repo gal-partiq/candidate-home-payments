@@ -85,7 +85,7 @@ describe('POST /api/bookings', () => {
     assert.equal(body.amountPaid, 1000);
     assert.equal(body.participants[0].ticket.status, 'issued');
     assert.equal(body.payment, undefined);
-    assert.equal(JSON.stringify(body).includes('4242'), false);
+    assert.equal(JSON.stringify(body).includes(validPayment.cardNumber), false);
   });
 
   it('creates a pending split booking with links for the guests who owe', async () => {
