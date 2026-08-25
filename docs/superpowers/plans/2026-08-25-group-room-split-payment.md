@@ -153,14 +153,20 @@ describe('validateShares', () => {
     assert.equal(errors['shares.0'], undefined);
   });
 
-  it('rejects amounts that do not add up to the room price', () => {
+  it('rejects the assignment example where a guest outpays the organizer', () => {
     const errors = validateShares([900, 1800, 0], triple);
     assert.match(errors['shares.1'], /more than your own share/);
-    assert.match(errors.shares, /add up to/);
+    assert.equal(errors.shares, undefined);
   });
 
   it('rejects a total below the room price', () => {
     assert.match(validateShares([900, 900, 800], triple).shares, /add up to/);
+  });
+
+  it('reports both problems when a division is wrong in two ways', () => {
+    const errors = validateShares([900, 1800, 100], triple);
+    assert.match(errors['shares.1'], /more than your own share/);
+    assert.match(errors.shares, /add up to/);
   });
 
   it('rejects amounts that are not whole numbers of at least zero', () => {
@@ -245,6 +251,8 @@ npm test
 ```
 
 Expected: PASS, including the pre-existing suites (the `single-room` assertions in `index.test.js` and `purchases.test.js` must be unaffected by the new package).
+
+One pre-existing test needs a one-word change: `server/purchases.test.js` uses `'triple-room'` as its stand-in for an unknown package id, which this task turns into a real id. Change that literal to `'unknown-package'`, leaving the assertions as they are. (That file is deleted in Task 4; the change only keeps the suite honest until then.)
 
 - [ ] **Step 8: Commit**
 
