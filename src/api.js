@@ -23,10 +23,26 @@ export function fetchEvent() {
   return fetch(`/api/events/${EVENT_SLUG}`).then(readJson);
 }
 
-export function createPurchase(payload) {
-  return fetch('/api/purchases', {
+export function createBooking(payload) {
+  return fetch('/api/bookings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ eventSlug: EVENT_SLUG, ...payload }),
+  }).then(readJson);
+}
+
+export function fetchBooking(organizerToken) {
+  return fetch(`/api/bookings/${encodeURIComponent(organizerToken)}`).then(readJson);
+}
+
+export function fetchShare(payToken) {
+  return fetch(`/api/pay/${encodeURIComponent(payToken)}`).then(readJson);
+}
+
+export function payShare(payToken, payment) {
+  return fetch(`/api/pay/${encodeURIComponent(payToken)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payment }),
   }).then(readJson);
 }

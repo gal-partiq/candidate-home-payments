@@ -38,3 +38,12 @@ export function formatExpiry(value) {
 export function participantCountLabel(count) {
   return count === 1 ? '1 guest' : `${count} guests`;
 }
+
+export function parseAmount(value) {
+  const trimmed = String(value).trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+export function participantLabel(index) {
+  return index === 0 ? 'You (organizer)' : `Guest ${index + 1}`;
+}
