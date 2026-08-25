@@ -1583,6 +1583,14 @@ function resize(list, size, makeEmpty) {
   return Array.from({ length: size }, (_, index) => list[index] ?? makeEmpty());
 }
 
+function withoutFormScopedErrors(errors) {
+  return Object.fromEntries(
+    Object.entries(errors).filter(
+      ([key]) => !key.startsWith('participants.') && !key.startsWith('shares'),
+    ),
+  );
+}
+
 export function Checkout({ event }) {
   const [packageId, setPackageId] = useState(event.packages[0]?.id);
   const [participants, setParticipants] = useState(() => [emptyParticipant(event.participantFields)]);
@@ -1606,6 +1614,8 @@ export function Checkout({ event }) {
     }
     setParticipants((current) =>
       resize(current, selectedPackage.participantCount, () => emptyParticipant(event.participantFields)));
+    setErrors(withoutFormScopedErrors);
+    setFormError(null);
   }, [selectedPackage?.participantCount]);
 
   if (!selectedPackage) {
@@ -2026,6 +2036,8 @@ Replace the hard-coded `shares` line with a computed one, and keep the amount in
     if (selectedPackage.participantCount === 1) {
       setPayMode('full');
     }
+    setErrors(withoutFormScopedErrors);
+    setFormError(null);
   }, [selectedPackage?.participantCount]);
 
   const shares = payMode === 'split'
