@@ -3,6 +3,7 @@ import { fetchEvent } from './api.js';
 import { BookingStatus } from './BookingStatus.jsx';
 import { Checkout } from './Checkout.jsx';
 import { formatEventWhen } from './format.js';
+import { GuestPayment } from './GuestPayment.jsx';
 import { useRoute } from './router.js';
 
 export default function App() {
@@ -42,7 +43,7 @@ export default function App() {
             <EventHero event={event} compact={route.name !== 'checkout'} />
             {route.name === 'checkout' ? <Checkout event={event} /> : null}
             {route.name === 'booking' ? <BookingStatus event={event} token={route.token} /> : null}
-            {route.name === 'pay' ? <p className="banner">Guest page coming in Task 9.</p> : null}
+            {route.name === 'pay' ? <GuestPayment event={event} token={route.token} /> : null}
             {route.name === 'not-found' ? <LoadError message="This link is no longer valid." /> : null}
           </>
         ) : null}
